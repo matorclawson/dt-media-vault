@@ -327,3 +327,15 @@ link-project: ## Disabled: no project/media links are admitted
 
 
 .DEFAULT_GOAL := help
+
+.PHONY: build-linux install-linux uninstall-linux
+export MEDIA_VAULT_BUNDLE MEDIA_VAULT_BUNDLE_SHA256
+
+build-linux: ## Build the pinned ARM64 Linux CLI bundle on Ubuntu
+	@bash scripts/media-vault-linux.sh build
+
+install-linux: ## Install the hash-verified ARM64 Linux CLI bundle
+	@bash scripts/media-vault-linux.sh install
+
+uninstall-linux: ## Remove the ARM64 Linux CLI installation and keep its data
+	@bash scripts/media-vault-linux.sh uninstall

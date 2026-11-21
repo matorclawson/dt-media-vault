@@ -43,6 +43,7 @@ LOCK_PRIMARY_COMMIT = "73fd96105173fa2b90c626127a0c1ebd84687909"
 # Bind only after actual reviewed PR4 merge and immutable source readback.
 LOCK_PHASE_BASELINE = "9093d47ae0e07f628385dc1ebf3e696b922f6204"
 MAKEFILE_BASELINE = "aeab77f8ca571ddf6a84557f1fa8decccdbe8d01"
+INSTALL_PHASE_BASELINE = "7f35fb17fd0146d6783e00cf99193d20b73bf2a6"
 MEMO = "docs/design/sow-01-media-vault-design.md"
 INDEX = "docs/evidence/INDEX.json"
 ARCHIVE_BYTES = 30132
@@ -146,6 +147,14 @@ def check_makefile_scope(names):
     require({"Makefile", "scripts/devtools.py", "scripts/pre-push.sh",
              "pyproject.toml", "uv.lock", "requirements-gate-universal.lock"} <= set(names),
             "incomplete Makefile compliance phase")
+
+
+def check_install_scope(names):
+    expected = {
+        "CHANGELOG.md", "Makefile", "README.md", "scripts/build-linux.lock",
+        "scripts/media-vault-linux.sh", "scripts/verify-source.sh",
+    }
+    require(set(names) == expected, "ARM64 installer phase paths differ from exact allocation")
 
 
 def check_lock_phase(names, payload):
@@ -665,9 +674,15 @@ def main():
     check_cleanup_scope(set(filter(None, cleanup.stdout.split("\0"))))
     require(run(["git", "merge-base", "--is-ancestor", MAKEFILE_BASELINE,
                  "HEAD"]).returncode == 0, "Makefile phase ancestry mismatch")
-    current = run(["git", "diff", "--name-only", "-z", MAKEFILE_BASELINE, "HEAD"])
-    require(current.returncode == 0, "cannot compare Makefile phase")
-    check_makefile_scope(set(filter(None, current.stdout.split("\0"))))
+    require(run(["git", "merge-base", "--is-ancestor", INSTALL_PHASE_BASELINE,
+                 "HEAD"]).returncode == 0, "installer phase ancestry mismatch")
+    makefile_phase = run(["git", "diff", "--name-only", "-z", MAKEFILE_BASELINE,
+                          INSTALL_PHASE_BASELINE])
+    require(makefile_phase.returncode == 0, "cannot compare Makefile phase")
+    check_makefile_scope(set(filter(None, makefile_phase.stdout.split("\0"))))
+    install_phase = run(["git", "diff", "--name-only", "-z", INSTALL_PHASE_BASELINE, "HEAD"])
+    require(install_phase.returncode == 0, "cannot compare ARM64 installer phase")
+    check_install_scope(set(filter(None, install_phase.stdout.split("\0"))))
     require(MEMO not in tracked, "archived memo still tracked")
     require(INDEX in tracked, "archive index is not tracked")
     require(changed <= tracked | {MEMO}, "deleted source outside archived memo")

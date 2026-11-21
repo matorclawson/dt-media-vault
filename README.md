@@ -355,3 +355,18 @@ Built following the QuackVerse development pattern with UV + pyproject.toml + Ma
 
 **Remember**: Preserve source, NAS and backup content. Backup protection requires
 independently verified restores; a success message never authorizes cleanup.
+
+## Install on Ubuntu ARM64
+
+On Ubuntu ARM64 with Python 3.12, set `RELEASE_SHA256` from the approved release receipt, then run
+`sudo make install-linux MEDIA_VAULT_BUNDLE=media-vault-linux-arm64.tar.gz MEDIA_VAULT_BUNDLE_SHA256="$RELEASE_SHA256"`.
+The installer works offline.
+Verify startup with `sudo -u media-vault /opt/media-vault/media-catalog --help`.
+The CLI takes its catalog and media locations as explicit arguments. Its application
+account has a fixed configuration directory at `/etc/media-vault` and a home at
+`/var/lib/media-vault`. Install and uninstall register no background service.
+Run `sudo make uninstall-linux` to remove the CLI. The account stays in place to retain ownership of configuration and data.
+
+On the authorized Ubuntu ARM64 build host, with Python 3.12, its venv module, and
+uv installed, run `make build-linux MEDIA_VAULT_BUNDLE=media-vault-linux-arm64.tar.gz`.
+Record the output SHA-256 alongside the build and startup verification receipt.
